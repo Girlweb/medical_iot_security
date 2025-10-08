@@ -1,0 +1,34 @@
+[
+    {
+        "attack_type": "sql_injection",
+        "severity": "critical",
+        "description": "Attempted SQL injection on DICOM interface",
+        "indicators": ["' OR '1'='1", "UNION SELECT", "DROP TABLE"],
+        "target_protocols": ["HTTP", "HTTPS"],
+        "remediation": "Use parameterized queries and input validation"
+    },
+    {
+        "attack_type": "default_credentials",
+        "severity": "high",
+        "description": "Brute force attack using default credentials",
+        "indicators": ["admin:admin", "admin:password", "root:root"],
+        "target_protocols": ["HTTP", "SSH", "Telnet"],
+        "remediation": "Change default passwords and implement account lockout"
+    },
+    {
+        "attack_type": "command_injection",
+        "severity": "critical",
+        "description": "Attempted command injection on device interface",
+        "indicators": [";cat /etc/passwd", "&&", "|"],
+        "target_protocols": ["HTTP", "HTTPS"],
+        "remediation": "Sanitize all user input and use secure coding practices"
+    },
+    {
+        "attack_type": "reconnaissance",
+        "severity": "low",
+        "description": "Port scanning and service enumeration",
+        "indicators": ["nmap", "masscan", "service detection"],
+        "target_protocols": ["TCP", "UDP"],
+        "remediation": "Implement network segmentation and intrusion detection"
+    }
+]

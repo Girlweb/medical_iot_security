@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vulnerabilities - Medical IoT Security Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-content">
+                <h1><i class="fas fa-hospital-alt"></i> Medical IoT Security Dashboard</h1>
+                <div class="header-controls">
+                    <span class="timestamp">Last Updated: <span id="last-update">{{ moment().format('YYYY-MM-DD HH:mm:ss') if moment else 'N/A' }}</span></span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation -->
+        <nav class="main-nav">
+            <ul>
+                <li><a href="/" class="nav-link"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li><a href="/vulnerabilities" class="nav-link active"><i class="fas fa-shield-alt"></i> Vulnerabilities</a></li>
+                <li><a href="/security-reports" class="nav-link"><i class="fas fa-file-alt"></i> Reports</a></li>
+                <li><a href="/compliance" class="nav-link"><i class="fas fa-clipboard-check"></i> Compliance</a></li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="content-header">
+                <h2><i class="fas fa-shield-alt"></i> Vulnerability Assessment</h2>
+                <div class="content-actions">
+                    <button class="btn btn-primary" onclick="startVulnerabilityScan()">
+                        <i class="fas fa-search"></i> Start New Scan
+                    </button>
+                    <button class="btn btn-secondary" onclick="exportVulnerabilities()">
+                        <i class="fas fa-download"></i> Export Report
+                    </button>
+                </div>
+            </div>
+
+            <!-- Vulnerability Statistics -->
+            <div class="stats-grid">
+                <div class="stat-card critical">
+                    <div class="stat-header">
+                        <h3>Critical</h3>
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="stat-value">
+                        {% set critical_count = data.vulnerabilities|selectattr('severity', 'equalto', 'Critical')|list|length if data and data.vulnerabilities else 0 %}
+                        {{ critical_count }}
+                    </div>
+                    <div class="stat-description">Immediate action required</div>
+                </div>
+                <div class="stat-card high">
+                    <div class="stat-header">
+                        <h3>High</h3>
+                        <i class="fas fa-exclamation"></i>
+                    </div>
+                    <div class="stat-value">
+                        {% set high_count = data.vulnerabilities|selectattr('severity', 'equalto', 'High')|list|length if data and data.vulnerabilities else 0 %}
+                        {{ high_count }}
+                    </div>
+                    <div class="stat-description">Address within 30 days</div>
+                </div>
+                <div class="stat-card medium">
+                    <div class="stat-header">
+                        <h3>Medium</h3>
+                        <i class="fas fa-minus-circle"></i>
+                    </div>
+                    <div class="stat-value">
+                        {% set medium_count = data.vulnerabilities|selectattr('severity', 'equalto', 'Medium')|list|length if data and data.vulnerabilities else 0 %}
+                        {{ medium_count }}
+                    </div>
+                    <div class="stat-description">Address within 90 days</div>
+                </div>
+                <div class="stat-card low">
+                    <div class="stat-header">
+                        <h3>Low</h3>
+                        <i class="fas fa-info-circle"></i>
+                    </div>
+                    <div class="stat-value">
+                        {% set low_count = data.vulnerabilities|selectattr('severity', 'equalto', 'Low')|list|length if data and data.vulnerabilities else 0 %}
+                        {{ low_count }}
+                    </div>
+                    <div class="stat-description">Monitor and plan</div>
+                </div>
+            </div>
+
+            <!-- Vulnerability Filters -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-filter"></i> Filter Vulnerabilities</h3>
+                </div>
+                <div class="card-content">
+                    <div class="filter-controls">
+                        <div class="filter-group">
+                            <label for="severityFilter">Severity:</label>
+                            <select id="severityFilter" onchange="filterVulnerabilities()">
+                                <option value="">All Severities</option>
+                                <option value="Critical">Critical</option>
+                                <option value="High">High</option>
+                                <option value="Medium">Medium</option>
+                                <option value="Low">Low</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="deviceFilter">Device Type:</label>
+                            <select id="deviceFilter" onchange="filterVulnerabilities()">
+                                <option value="">All Devices</option>
+                                <option value="Infusion Pump">Infusion Pump</option>
+                                <option value="Patient Monitor">Patient Monitor</option>
+                                <option value="Ventilator">Ventilator</option>
+                                <option value="MRI Scanner">MRI Scanner</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="statusFilter">Status:</label>
+                            <select id="statusFilter" onchange="filterVulnerabilities()">
+                                <option value="">All Status</option>
+                                <option value="Open">Open</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Fixed">Fixed</option>
+                                <option value="Verified">Verified</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-secondary" onclick="clearFilters()">
+                            <i class="fas fa-times"></i> Clear Filters
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vulnerabilities List -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-list"></i> Detected Vulnerabilities</h3>
+                </div>
+                <div class="card-content">
+                    {% if data and data.vulnerabilities and data.vulnerabilities|length > 0 %}
+                        <div id="vulnerabilitiesContainer">
+                            {% for vuln in data.vulnerabilities %}
+                                <div class="vulnerability-item" data-severity="{{ vuln.severity }}" data-device="{{ vuln.device }}" data-status="{{ vuln.status }}">
+                                    <div class="vulnerability-header">
+                                        <div class="vulnerability-title">
+                                            <span class="severity-badge severity-{{ vuln.severity|lower }}">
+                                                {{ vuln.severity }}
+                                            </span>
+                                            <h4>{{ vuln.title or 'Vulnerability #' + loop.index|string }}</h4>
+                                        </div>
+                                        <div class="vulnerability-actions">
+                                            <button class="btn btn-sm btn-primary" onclick="viewDetails('{{ loop.index }}')">
+                                                <i class="fas fa-eye"></i> Details
+                                            </button>
+                                            <button class="btn btn-sm btn-success" onclick="markFixed('{{ loop.index }}')">
+                                                <i class="fas fa-check"></i> Mark Fixed
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="vulnerability-meta">
+                                        <span><i class="fas fa-desktop"></i> {{ vuln.device or 'Unknown Device' }}</span>
+                                        <span><i class="fas fa-tag"></i> {{ vuln.category or 'Security' }}</span>
+                                        <span><i class="fas fa-calendar"></i> {{ vuln.discovered or 'Recent' }}</span>
+                                        <span class="status-badge status-{{ vuln.status|lower|replace(' ', '-') }}">
+                                            {{ vuln.status or 'Open' }}
+                                        </span>
+                                    </div>
+                                    <div class="vulnerability-description">
+                                        <p>{{ vuln.description or 'A security vulnerability has been detected that requires attention.' }}</p>
+                                    </div>
+                                    <div class="vulnerability-impact">
+                                        <strong>Impact:</strong> {{ vuln.impact or 'Potential security risk to patient data and device integrity.' }}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <!-- Sample vulnerabilities when no data exists -->
+                        <div id="vulnerabilitiesContainer">
+                            <div class="vulnerability-item" data-severity="Critical" data-device="Infusion Pump" data-status="Open">
+                                <div class="vulnerability-header">
+                                    <div class="vulnerability-title">
+                                        <span class="severity-badge severity-critical">Critical</span>
+                                        <h4>Authentication Bypass Vulnerability</h4>
+                                    </div>
+                                    <div class="vulnerability-actions">
+                                        <button class="btn btn-sm btn-primary" onclick="viewDetails('1')">
+                                            <i class="fas fa-eye"></i> Details
+                                        </button>
+                                        <button class="btn btn-sm btn-success" onclick="markFixed('1')">
+                                            <i class="fas fa-check"></i> Mark Fixed
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="vulnerability-meta">
+                                    <span><i class="fas fa-desktop"></i> Infusion Pump Model XY-2000</span>
+                                    <span><i class="fas fa-tag"></i> Authentication</span>
+                                    <span><i class="fas fa-calendar"></i> 2 hours ago</span>
+                                    <span class="status-badge status-open">Open</span>
+                                </div>
+                                <div class="vulnerability-description">
+                                    <p>Patient vital signs and personal health information are transmitted over the network without encryption, violating HIPAA requirements.</p>
+                                </div>
+                                <div class="vulnerability-impact">
+                                    <strong>Impact:</strong> Exposure of sensitive patient data, HIPAA compliance violation, potential for data interception.
+                                </div>
+                            </div>
+
+                            <div class="vulnerability-item" data-severity="Medium" data-device="Ventilator" data-status="In Progress">
+                                <div class="vulnerability-header">
+                                    <div class="vulnerability-title">
+                                        <span class="severity-badge severity-medium">Medium</span>
+                                        <h4>Weak Default Credentials</h4>
+                                    </div>
+                                    <div class="vulnerability-actions">
+                                        <button class="btn btn-sm btn-primary" onclick="viewDetails('3')">
+                                            <i class="fas fa-eye"></i> Details
+                                        </button>
+                                        <button class="btn btn-sm btn-success" onclick="markFixed('3')">
+                                            <i class="fas fa-check"></i> Mark Fixed
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="vulnerability-meta">
+                                    <span><i class="fas fa-desktop"></i> Ventilator V-300</span>
+                                    <span><i class="fas fa-tag"></i> Authentication</span>
+                                    <span><i class="fas fa-calendar"></i> 1 day ago</span>
+                                    <span class="status-badge status-in-progress">In Progress</span>
+                                </div>
+                                <div class="vulnerability-description">
+                                    <p>Device uses easily guessable default credentials that are commonly known and documented online.</p>
+                                </div>
+                                <div class="vulnerability-impact">
+                                    <strong>Impact:</strong> Unauthorized access to ventilator settings, potential respiratory parameter manipulation.
+                                </div>
+                            </div>
+
+                            <div class="vulnerability-item" data-severity="Low" data-device="MRI Scanner" data-status="Fixed">
+                                <div class="vulnerability-header">
+                                    <div class="vulnerability-title">
+                                        <span class="severity-badge severity-low">Low</span>
+                                        <h4>Information Disclosure</h4>
+                                    </div>
+                                    <div class="vulnerability-actions">
+                                        <button class="btn btn-sm btn-primary" onclick="viewDetails('4')">
+                                            <i class="fas fa-eye"></i> Details
+                                        </button>
+                                        <button class="btn btn-sm btn-success" onclick="markFixed('4')">
+                                            <i class="fas fa-check"></i> Mark Fixed
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="vulnerability-meta">
+                                    <span><i class="fas fa-desktop"></i> MRI Scanner MR-1000</span>
+                                    <span><i class="fas fa-tag"></i> Information Disclosure</span>
+                                    <span><i class="fas fa-calendar"></i> 3 days ago</span>
+                                    <span class="status-badge status-fixed">Fixed</span>
+                                </div>
+                                <div class="vulnerability-description">
+                                    <p>System banner reveals detailed version information that could aid attackers in identifying specific vulnerabilities.</p>
+                                </div>
+                                <div class="vulnerability-impact">
+                                    <strong>Impact:</strong> Information gathering for targeted attacks, minimal direct security impact.
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Remediation Guide -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-tools"></i> Remediation Guide</h3>
+                </div>
+                <div class="card-content">
+                    <div class="remediation-grid">
+                        <div class="remediation-item">
+                            <div class="remediation-icon critical">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <div class="remediation-content">
+                                <h4>Critical Vulnerabilities</h4>
+                                <ul>
+                                    <li>Immediately isolate affected devices</li>
+                                    <li>Apply emergency patches if available</li>
+                                    <li>Implement compensating controls</li>
+                                    <li>Notify incident response team</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="remediation-item">
+                            <div class="remediation-icon high">
+                                <i class="fas fa-exclamation"></i>
+                            </div>
+                            <div class="remediation-content">
+                                <h4>High Priority Issues</h4>
+                                <ul>
+                                    <li>Schedule patching within 30 days</li>
+                                    <li>Implement network segmentation</li>
+                                    <li>Enable additional monitoring</li>
+                                    <li>Review access controls</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="remediation-item">
+                            <div class="remediation-icon medium">
+                                <i class="fas fa-minus-circle"></i>
+                            </div>
+                            <div class="remediation-content">
+                                <h4>Medium Priority</h4>
+                                <ul>
+                                    <li>Plan remediation within 90 days</li>
+                                    <li>Update security policies</li>
+                                    <li>Conduct security training</li>
+                                    <li>Regular security assessments</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="remediation-item">
+                            <div class="remediation-icon low">
+                                <i class="fas fa-info-circle"></i>
+                            </div>
+                            <div class="remediation-content">
+                                <h4>Low Priority</h4>
+                                <ul>
+                                    <li>Include in next maintenance cycle</li>
+                                    <li>Document for future reference</li>
+                                    <li>Monitor for changes</li>
+                                    <li>Consider during upgrades</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Vulnerability Details Modal -->
+    <div id="vulnerabilityModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Vulnerability Details</h3>
+                <span class="modal-close" onclick="closeModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div id="vulnerabilityDetails">
+                    <!-- Details will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function startVulnerabilityScan() {
+            showNotification('Starting vulnerability scan...', 'info');
+            fetch('/start-scan', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => {
+                if (response.ok) {
+                    showNotification('Vulnerability scan started successfully', 'success');
+                    setTimeout(() => location.reload(), 3000);
+                } else {
+                    showNotification('Failed to start vulnerability scan', 'error');
+                }
+            })
+            .catch(error => {
+                showNotification('Error starting scan', 'error');
+                console.error('Error:', error);
+            });
+        }
+
+        function exportVulnerabilities() {
+            const vulnerabilities = document.querySelectorAll('.vulnerability-item');
+            const exportData = {
+                timestamp: new Date().toISOString(),
+                totalVulnerabilities: vulnerabilities.length,
+                vulnerabilities: Array.from(vulnerabilities).map((item, index) => ({
+                    id: index + 1,
+                    severity: item.dataset.severity,
+                    device: item.dataset.device,
+                    status: item.dataset.status,
+                    title: item.querySelector('h4').textContent,
+                    description: item.querySelector('.vulnerability-description p').textContent
+                }))
+            };
+
+            const dataStr = JSON.stringify(exportData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `vulnerabilities_export_${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+            URL.revokeObjectURL(url);
+            
+            showNotification('Vulnerability report exported successfully', 'success');
+        }
+
+        function filterVulnerabilities() {
+            const severityFilter = document.getElementById('severityFilter').value;
+            const deviceFilter = document.getElementById('deviceFilter').value;
+            const statusFilter = document.getElementById('statusFilter').value;
+            
+            const vulnerabilities = document.querySelectorAll('.vulnerability-item');
+            
+            vulnerabilities.forEach(item => {
+                const severity = item.dataset.severity;
+                const device = item.dataset.device;
+                const status = item.dataset.status;
+                
+                const severityMatch = !severityFilter || severity === severityFilter;
+                const deviceMatch = !deviceFilter || device.includes(deviceFilter);
+                const statusMatch = !statusFilter || status === statusFilter;
+                
+                if (severityMatch && deviceMatch && statusMatch) {
+                    item.style.display = 'block';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+
+        function clearFilters() {
+            document.getElementById('severityFilter').value = '';
+            document.getElementById('deviceFilter').value = '';
+            document.getElementById('statusFilter').value = '';
+            filterVulnerabilities();
+        }
+
+        function viewDetails(vulnId) {
+            document.getElementById('vulnerabilityModal').style.display = 'block';
+            document.getElementById('vulnerabilityDetails').innerHTML = `
+                <div class="loading">
+                    <i class="fas fa-spinner fa-spin"></i> Loading vulnerability details...
+                </div>
+            `;
+            
+            // Simulate loading detailed information
+            setTimeout(() => {
+                document.getElementById('vulnerabilityDetails').innerHTML = `
+                    <div class="vulnerability-detail">
+                        <h4>Vulnerability ID: VULN-${vulnId.padStart(4, '0')}</h4>
+                        <div class="detail-section">
+                            <h5>Technical Details</h5>
+                            <p><strong>CVE ID:</strong> CVE-2024-${Math.floor(Math.random() * 10000)}</p>
+                            <p><strong>CVSS Score:</strong> ${vulnId === '1' ? '9.8' : vulnId === '2' ? '7.5' : vulnId === '3' ? '5.3' : '3.1'}</p>
+                            <p><strong>Attack Vector:</strong> Network</p>
+                            <p><strong>Authentication Required:</strong> None</p>
+                        </div>
+                        <div class="detail-section">
+                            <h5>Affected Components</h5>
+                            <p>Device firmware version, web interface, authentication module</p>
+                        </div>
+                        <div class="detail-section">
+                            <h5>Proof of Concept</h5>
+                            <pre><code>curl -X POST http://device-ip/admin/login -d "user=admin&pass=" --cookie-jar cookies.txt</code></pre>
+                        </div>
+                        <div class="detail-section">
+                            <h5>Remediation Steps</h5>
+                            <ol>
+                                <li>Update device firmware to latest version</li>
+                                <li>Change default credentials immediately</li>
+                                <li>Implement network segmentation</li>
+                                <li>Enable additional logging and monitoring</li>
+                            </ol>
+                        </div>
+                        <div class="detail-section">
+                            <h5>References</h5>
+                            <ul>
+                                <li><a href="#" target="_blank">Vendor Security Advisory</a></li>
+                                <li><a href="#" target="_blank">NIST Cybersecurity Framework</a></li>
+                                <li><a href="#" target="_blank">FDA Medical Device Security Guidelines</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                `;
+            }, 1000);
+        }
+
+        function markFixed(vulnId) {
+            if (confirm('Are you sure you want to mark this vulnerability as fixed?')) {
+                const vulnItem = document.querySelector(`.vulnerability-item:nth-child(${vulnId})`);
+                if (vulnItem) {
+                    vulnItem.dataset.status = 'Fixed';
+                    const statusBadge = vulnItem.querySelector('.status-badge');
+                    statusBadge.textContent = 'Fixed';
+                    statusBadge.className = 'status-badge status-fixed';
+                }
+                showNotification('Vulnerability marked as fixed', 'success');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('vulnerabilityModal').style.display = 'none';
+        }
+
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `notification notification-${type}`;
+            notification.innerHTML = `
+                <i class="fas fa-${type === 'success' ? 'check' : type === 'error' ? 'exclamation-triangle' : 'info'}"></i>
+                ${message}
+            `;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        function updateTimestamp() {
+            const now = new Date();
+            document.getElementById('last-update').textContent = now.toLocaleString();
+        }
+
+        // Auto-refresh every 30 seconds
+        setInterval(updateTimestamp, 30000);
+        
+        // Initial timestamp update
+        updateTimestamp();
+    </script>
+
+    <style>
+        /* Additional styles for vulnerabilities page */
+        .vulnerability-item {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: white;
+        }
+
+        .vulnerability-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+
+        .vulnerability-title {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .vulnerability-title h4 {
+            margin: 0;
+            color: #333;
+        }
+
+        .vulnerability-meta {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .vulnerability-meta span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .vulnerability-description {
+            margin-bottom: 15px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-left: 4px solid #007bff;
+            border-radius: 4px;
+        }
+
+        .vulnerability-impact {
+            color: #dc3545;
+            font-size: 0.95em;
+        }
+
+        .filter-controls {
+            display: flex;
+            gap: 20px;
+            align-items: end;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .filter-group label {
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .filter-group select {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            min-width: 150px;
+        }
+
+        .remediation-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .remediation-item {
+            display: flex;
+            gap: 15px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: white;
+        }
+
+        .remediation-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5em;
+            flex-shrink: 0;
+        }
+
+        .remediation-icon.critical {
+            background-color: #dc3545;
+        }
+
+        .remediation-icon.high {
+            background-color: #fd7e14;
+        }
+
+        .remediation-icon.medium {
+            background-color: #ffc107;
+        }
+
+        .remediation-icon.low {
+            background-color: #28a745;
+        }
+
+        .remediation-content h4 {
+            margin: 0 0 10px 0;
+            color: #333;
+        }
+
+        .remediation-content ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+        .remediation-content li {
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 2% auto;
+            padding: 0;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-close {
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .vulnerability-detail .detail-section {
+            margin-bottom: 25px;
+        }
+
+        .vulnerability-detail h5 {
+            color: #007bff;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 5px;
+            margin-bottom: 10px;
+        }
+
+        .vulnerability-detail pre {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-size: 0.9em;
+        }
+
+        .vulnerability-detail ol,
+        .vulnerability-detail ul {
+            padding-left: 20px;
+        }
+
+        .vulnerability-detail li {
+            margin-bottom: 5px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .stats-grid .stat-card.critical {
+            border-left: 4px solid #dc3545;
+        }
+
+        .stats-grid .stat-card.high {
+            border-left: 4px solid #fd7e14;
+        }
+
+        .stats-grid .stat-card.medium {
+            border-left: 4px solid #ffc107;
+        }
+
+        .stats-grid .stat-card.low {
+            border-left: 4px solid #28a745;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 4px;
+            color: white;
+            z-index: 1001;
+            animation: slideIn 0.3s ease;
+        }
+
+        .notification-success {
+            background-color: #28a745;
+        }
+
+        .notification-error {
+            background-color: #dc3545;
+        }
+
+        .notification-info {
+            background-color: #17a2b8;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+    </style>
+</body>
+</html>The device allows administrative access without proper authentication, potentially allowing unauthorized users to modify critical settings.</p>
+                                </div>
+                                <div class="vulnerability-impact">
+                                    <strong>Impact:</strong> Complete device takeover, potential for life-threatening medication dosage changes.
+                                </div>
+                            </div>
+
+                            <div class="vulnerability-item" data-severity="High" data-device="Patient Monitor" data-status="Open">
+                                <div class="vulnerability-header">
+                                    <div class="vulnerability-title">
+                                        <span class="severity-badge severity-high">High</span>
+                                        <h4>Unencrypted Data Transmission</h4>
+                                    </div>
+                                    <div class="vulnerability-actions">
+                                        <button class="btn btn-sm btn-primary" onclick="viewDetails('2')">
+                                            <i class="fas fa-eye"></i> Details
+                                        </button>
+                                        <button class="btn btn-sm btn-success" onclick="markFixed('2')">
+                                            <i class="fas fa-check"></i> Mark Fixed
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="vulnerability-meta">
+                                    <span><i class="fas fa-desktop"></i> Patient Monitor PM-500</span>
+                                    <span><i class="fas fa-tag"></i> Encryption</span>
+                                    <span><i class="fas fa-calendar"></i> 4 hours ago</span>
+                                    <span class="status-badge status-open">Open</span>
+                                </div>
+                                <div class="vulnerability-description">
+                                    <p>

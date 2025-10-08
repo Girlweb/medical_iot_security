@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Traffic Analysis - Medical IoT Security</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <style>
+        .traffic-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .traffic-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .traffic-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .traffic-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .traffic-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .traffic-controls {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .control-group {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .control-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .control-label {
+            font-weight: 500;
+            min-width: 120px;
+        }
+
+        .control-input {
+            padding: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        .btn-analyze {
+            background: #3498db;
+            color: white;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .btn-analyze:hover {
+            background: #2980b9;
+        }
+
+        .chart-container {
+            height: 300px;
+            margin: 1rem 0;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+
+        .stat-item {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            margin-top: 0.5rem;
+        }
+
+        .protocol-breakdown {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+        }
+
+        .protocol-item {
+            display: flex;
+            align-items: center;
+            justify-content: between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        .protocol-item:last-child {
+            border-bottom: none;
+        }
+
+        .protocol-name {
+            font-weight: 500;
+            flex: 1;
+        }
+
+        .protocol-bar {
+            flex: 2;
+            height: 8px;
+            background: #ecf0f1;
+            border-radius: 4px;
+            margin: 0 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .protocol-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .protocol-http { background: #3498db; }
+        .protocol-https { background: #2ecc71; }
+        .protocol-mqtt { background: #e67e22; }
+        .protocol-dicom { background: #9b59b6; }
+        .protocol-hl7 { background: #f39c12; }
+
+        .protocol-percent {
+            font-weight: bold;
+            color: #7f8c8d;
+            min-width: 50px;
+            text-align: right;
+        }
+
+        .alert-section {
+            background: #fff5f5;
+            border: 1px solid #fed7d7;
+            border-left: 4px solid #e53e3e;
+            border-radius: 8px;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+
+        .alert-title {
+            font-weight: bold;
+            color: #c53030;
+            margin-bottom: 0.5rem;
+        }
+
+        .alert-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .alert-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.25rem 0;
+        }
+
+        .device-traffic {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-top: 2rem;
+        }
+
+        .device-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .device-item {
+            display: flex;
+            align-items: center;
+            justify-content: between;
+            padding: 1rem;
+            border-bottom: 1px solid #ecf0f1;
+            transition: background 0.3s ease;
+        }
+
+        .device-item:hover {
+            background: #f8f9fa;
+        }
+
+        .device-item:last-child {
+            border-bottom: none;
+        }
+
+        .device-info {
+            flex: 1;
+        }
+
+        .device-name {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .device-ip {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+
+        .device-stats {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .device-stat {
+            text-align: center;
+        }
+
+        .device-stat-value {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .device-stat-label {
+            font-size: 0.8rem;
+            color: #7f8c8d;
+        }
+
+        @media (max-width: 768px) {
+            .traffic-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .control-group {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .device-stats {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <i class="fas fa-shield-alt"></i>
+            Medical IoT Security
+        </div>
+        <div class="navbar-menu">
+            <a href="/" class="navbar-item">
+                <i class="fas fa-home"></i> Dashboard
+            </a>
+            <a href="/vulnerabilities" class="navbar-item">
+                <i class="fas fa-bug"></i> Vulnerabilities
+            </a>
+            <a href="/compliance" class="navbar-item">
+                <i class="fas fa-check-circle"></i> Compliance
+            </a>
+            <a href="/security-reports" class="navbar-item">
+                <i class="fas fa-file-alt"></i> Reports
+            </a>
+            <a href="/traffic-analysis" class="navbar-item active">
+                <i class="fas fa-network-wired"></i> Traffic
+            </a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h1><i class="fas fa-network-wired"></i> Network Traffic Analysis</h1>
+            <p>Monitor and analyze medical device network communications</p>
+        </div>
+
+        <!-- Traffic Controls -->
+        <div class="traffic-controls">
+            <div class="control-group">
+                <label class="control-label">Time Range:</label>
+                <select class="control-input" id="timeRange">
+                    <option value="1h">Last 1 Hour</option>
+                    <option value="6h">Last 6 Hours</option>
+                    <option value="24h" selected>Last 24 Hours</option>
+                    <option value="7d">Last 7 Days</option>
+                    <option value="30d">Last 30 Days</option>
+                </select>
+                
+                <label class="control-label">Device Filter:</label>
+                <select class="control-input" id="deviceFilter">
+                    <option value="all">All Devices</option>
+                    <option value="infusion_pump">Infusion Pumps</option>
+                    <option value="patient_monitor">Patient Monitors</option>
+                    <option value="imaging_device">Imaging Devices</option>
+                    <option value="other">Other Devices</option>
+                </select>
+                
+                <button class="btn-analyze" onclick="refreshAnalysis()">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+            </div>
+        </div>
+
+        <!-- Traffic Statistics -->
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-value">{{ data.get('total_packets', 125843) }}</div>
+                <div class="stat-label">Total Packets</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value">{{ data.get('data_volume', '2.3 GB') }}</div>
+                <div class="stat-label">Data Volume</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value">{{ data.get('active_devices', 12) }}</div>
+                <div class="stat-label">Active Devices</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value">{{ data.get('anomalies', 3) }}</div>
+                <div class="stat-label">Anomalies Detected</div>
+            </div>
+        </div>
+
+        <!-- Traffic Overview Grid -->
+        <div class="traffic-grid">
+            <!-- Real-time Traffic Chart -->
+            <div class="traffic-card">
+                <div class="traffic-header">
+                    <h3 class="traffic-title">
+                        <i class="fas fa-chart-line"></i> Real-time Traffic
+                    </h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="trafficChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Bandwidth Usage -->
+            <div class="traffic-card">
+                <div class="traffic-header">
+                    <h3 class="traffic-title">
+                        <i class="fas fa-tachometer-alt"></i> Bandwidth Usage
+                    </h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="bandwidthChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Protocol Breakdown -->
+        <div class="protocol-breakdown">
+            <h3><i class="fas fa-layer-group"></i> Protocol Distribution</h3>
+            
+            <div class="protocol-item">
+                <div class="protocol-name">HTTPS</div>
+                <div class="protocol-bar">
+                    <div class="protocol-fill protocol-https" style="width: 45%"></div>
+                </div>
+                <div class="protocol-percent">45%</div>
+            </div>
+            
+            <div class="protocol-item">
+                <div class="protocol-name">HTTP</div>
+                <div class="protocol-bar">
+                    <div class="protocol-fill protocol-http" style="width: 25%"></div>
+                </div>
+                <div class="protocol-percent">25%</div>
+            </div>
+            
+            <div class="protocol-item">
+                <div class="protocol-name">DICOM</div>
+                <div class="protocol-bar">
+                    <div class="protocol-fill protocol-dicom" style="width: 15%"></div>
+                </div>
+                <div class="protocol-percent">15%</div>
+            </div>
+            
+            <div class="protocol-item">
+                <div class="protocol-name">MQTT</div>
+                <div class="protocol-bar">
+                    <div class="protocol-fill protocol-mqtt" style="width: 10%"></div>
+                </div>
+                <div class="protocol-percent">10%</div>
+            </div>
+            
+            <div class="protocol-item">
+                <div class="protocol-name">HL7</div>
+                <div class="protocol-bar">
+                    <div class="protocol-fill protocol-hl7" style="width: 5%"></div>
+                </div>
+                <div class="protocol-percent">5%</div>
+            </div>
+        </div>
+
+        <!-- Security Alerts -->
+        <div class="alert-section">
+            <div class="alert-title">
+                <i class="fas fa-exclamation-triangle"></i> Security Alerts
+            </div>
+            <ul class="alert-list">
+                <li class="alert-item">
+                    <i class="fas fa-warning" style="color: #e67e22;"></i>
+                    <span>Unusual traffic pattern detected on Infusion Pump #3 (192.168.1.105)</span>
+                </li>
+                <li class="alert-item">
+                    <i class="fas fa-shield-alt" style="color: #e74c3c;"></i>
+                    <span>Potential data exfiltration attempt from Patient Monitor #1</span>
+                </li>
+                <li class="alert-item">
+                    <i class="fas fa-network-wired" style="color: #f39c12;"></i>
+                    <span>High bandwidth usage detected on DICOM server connection</span>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Device Traffic Details -->
+        <div class="device-traffic">
+            <h3><i class="fas fa-devices"></i> Device Traffic Details</h3>
+            
+            <ul class="device-list">
+                <li class="device-item">
+                    <div class="device-info">
+                        <div class="device-name">Infusion Pump #1</div>
+                        <div class="device-ip">192.168.1.101</div>
+                    </div>
+                    <div class="device-stats">
+                        <div class="device-stat">
+                            <div class="device-stat-value">1.2 MB</div>
+                            <div class="device-stat-label">Data Sent</div>
+                        </div>
+                        <div class="device-stat">
+                            <div class="device-stat-value">856 KB</div>
+                            <div class="device-stat-label">Data Received</div>
+                        </div>
+                        <div class="device-stat">
+                            <div class="device-stat-value">2,341</div>
+                            <div class="device-stat-label">Packets</div>
+                        </div>
+                    </div>
+                </li>
+                
+                <li class="device-item">
+                    <div class="device-info">
+                        <div class="device-name">Patient Monitor #1</div>
+                        <div class="device-ip">192.168.1.102</div>
+                    </div>
+                    <div class="device-stats">
+                        <div class="device-stat">
+                            <div class="device-stat-value">3.7 MB</div>
+                            <div class="device-stat-label">Data Sent</div>
+                        </div>
+                        <div class="device-stat">
+                            <div class="device-stat-value">1.1 MB</div>
+                            <div class="device-stat-label">Data Received</div>
+                        </div>
+                        <div class="device-stat">
+                            <div class="device-stat-value">5,678</div>
+                            <div class="device-stat-label">Packets</div>
+                        </div>
+                    </div>
+                </li>
+                
+                <li class="device-item">
+                    <div class="device-info">
+                        <div class="device-name">CT Scanner #1</div>
+                        <div class="device-ip">192.168.1.103</div>
+                    </div>
+                    <div class="device-stats">
+                        <div class="device-stat">
+                            <div class="device-stat-value">45.2 MB</div>
+                            <div class="device-stat-label">Data Sent</div>
+                        </div>
+                        <div class="device-stat">
+                            <div class="device-stat-value">2.3 MB</div>
+                            <div class="device-stat-label">Data Received</div>
+                        </div>
+                        <div class="device-stat">
+                            <div class="device-stat-value">12,456</div>
+                            <div class="device-stat-label">Packets</div>
+                        </div>
+                    </div>
+                </li>
+                
+                <li class="device-item">
+                    <div class="device-info">
+                        <div class="device-name">DICOM Server</div>
+                        <div class="device-ip">192.168.1.200</div>
+                    </div>
+                    <div class="device-stats">
+                        <div class="device-stat">
+                            <div class="device-stat-value">12.8 MB</div>
+                            <div class="device-stat-label">Data Sent</div>
+                        </div>
+                        <div class="device-stat">
+                            <div class="device-stat-value">67.4 MB</div>
+                            <div class="device-stat-label">Data Received</div>
+                        </div>
+                        <div class="device-stat">
+                            <div class="device-stat-value">28,934</div>
+                            <div class="device-stat-label">Packets</div>
+                        </div>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+    <script>
+        // Traffic Chart
+        const trafficCtx = document.getElementById('trafficChart').getContext('2d');
+        const trafficChart = new Chart(trafficCtx, {
+            type: 'line',
+            data: {
+                labels: Array.from({length: 24}, (_, i) => `${i}:00`),
+                datasets: [{
+                    label: 'Packets per Hour',
+                    data: [120, 190, 300, 500, 200, 300, 450, 600, 750, 800, 650, 900, 1100, 1050, 950, 800, 750, 600, 500, 400, 350, 300, 250, 180],
+                    borderColor: '#3498db',
+                    backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(0,0,0,0.1)'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            color: 'rgba(0,0,0,0.1)'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Bandwidth Chart
+        const bandwidthCtx = document.getElementById('bandwidthChart').getContext('2d');
+        const bandwidthChart = new Chart(bandwidthCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Used', 'Available'],
+                datasets: [{
+                    data: [65, 35],
+                    backgroundColor: ['#e74c3c', '#ecf0f1'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+
+        function refreshAnalysis() {
+            const timeRange = document.getElementById('timeRange').value;
+            const deviceFilter = document.getElementById('deviceFilter').value;
+            
+            console.log(`Refreshing analysis for ${timeRange} with filter ${deviceFilter}`);
+            
+            // Simulate data refresh
+            const button = document.querySelector('.btn-analyze');
+            const icon = button.querySelector('i');
+            icon.classList.add('fa-spin');
+            
+            setTimeout(() => {
+                icon.classList.remove('fa-spin');
+                // Update charts and data here
+                updateTrafficData(timeRange, deviceFilter);
+            }, 2000);
+        }
+
+        function updateTrafficData(timeRange, deviceFilter) {
+            // Simulate updating chart data based on filters
+            const newData = Array.from({length: 24}, () => Math.floor(Math.random() * 1000));
+            trafficChart.data.datasets[0].data = newData;
+            trafficChart.update();
+            
+            // Update bandwidth chart
+            const usage = Math.floor(Math.random() * 100);
+            bandwidthChart.data.datasets[0].data = [usage, 100 - usage];
+            bandwidthChart.update();
+        }
+
+        // Auto-refresh every 30 seconds
+        setInterval(refreshAnalysis, 30000);
+
+        // Add click handlers for device items
+        document.querySelectorAll('.device-item').forEach(item => {
+            item.addEventListener('click', function() {
+                const deviceName = this.querySelector('.device-name').textContent;
+                const deviceIP = this.querySelector('.device-ip').textContent;
+                console.log(`Viewing details for ${deviceName} (${deviceIP})`);
+                
+                // Add device detail view logic here
+                // You could show a modal or navigate to a detailed view
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medical IoT Security Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 Medical IoT Security Dashboard</h1>
+            <p>Real-time monitoring and analysis of medical device security</p>
+        </div>
+        
+        <nav class="nav">
+            <ul>
+                <li><a href="/">Dashboard</a></li>
+                <li><a href="/vulnerabilities">Vulnerabilities</a></li>
+                <li><a href="/compliance">HIPAA Compliance</a></li>
+                <li><a href="/traffic-analysis">Traffic Analysis</a></li>
+                <li><a href="/security-reports">Reports</a></li>
+            </ul>
+        </nav>
+        
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-success">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number critical">{{ total_attacks or 0 }}</div>
+                <div class="stat-label">Recent Attacks</div>
+                <span class="real-time-indicator"></span>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number warning">{{ critical_vulns or 0 }}</div>
+                <div class="stat-label">Critical Vulnerabilities</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number info">{{ total_anomalies or 0 }}</div>
+                <div class="stat-label">Traffic Anomalies</div>
+                <span class="real-time-indicator"></span>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number {% if compliance_score >= 80 %}success{% elif compliance_score >= 60 %}warning{% else %}critical{% endif %}">
+                    {{ compliance_score or 0 }}%
+                </div>
+                <div class="stat-label">HIPAA Compliance</div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <h3>🔧 Security Testing Controls</h3>
+            <form method="POST" action="/start-scan" class="control-form">
+                <div class="form-group">
+                    <label>Target IP Address</label>
+                    <input type="text" name="target_ip" value="127.0.0.1" placeholder="192.168.1.100">
+                </div>
+                <div class="form-group">
+                    <label>Scan Type</label>
+                    <select name="scan_type">
+                        <option value="vulnerability">Vulnerability Scan</option>
+                        <option value="compliance">HIPAA Compliance Check</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn">🚀 Start Scan</button>
+            </form>
+        </div>
+        
+        <div class="dashboard-grid">
+            <div class="dashboard-card">
+                <div class="card-header">
+                    <div class="card-title">🎯 Recent Attacks</div>
+                    <span class="real-time-indicator"></span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="attackChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="dashboard-card">
+                <div class="card-header">
+                    <div class="card-title">🛡️ Security Vulnerabilities</div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="vulnChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>

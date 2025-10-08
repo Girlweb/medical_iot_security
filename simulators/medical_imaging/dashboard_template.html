@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Medical Imaging Device - {{device.device_id}}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f0f8ff; }
+        .header { background: linear-gradient(135deg, #2c3e50, #3498db); color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+        .status-panel { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .queue-item { background: #ecf0f1; padding: 15px; margin: 10px 0; border-radius: 5px; border-left: 5px solid #3498db; }
+        .btn { background: #3498db; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; margin: 5px; }
+        .btn:hover { background: #2980b9; }
+        .btn.success { background: #27ae60; }
+        .btn.warning { background: #f39c12; }
+        .btn.danger { background: #e74c3c; }
+        .status-active { color: #27ae60; font-weight: bold; }
+        .status-idle { color: #95a5a6; }
+        .vulnerability-warning { background: #fff3cd; border: 1px solid #ffeaa7; padding: 10px; border-radius: 5px; margin: 10px 0; color: #856404; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+    </style>
+    <script>
+        function refreshPage() { location.reload(); }
+        function addPatient() {
+            var name = prompt("Patient Name:");
+            var bodyPart = prompt("Body Part (e.g., CHEST, HEAD, ABDOMEN):");
+            if (name && bodyPart) {
+                fetch('/api/add_patient', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({patient_name: name, body_part: bodyPart})
+                }).then(() => refreshPage());
+            }
+        }
+        function startImaging(studyId) {
+            fetch('/api/start_imaging/' + studyId, {method: 'POST'})
+                .then(() => refreshPage());
+        }
+        setInterval(refreshPage, 5000); // Auto-refresh every 5 seconds
+    </script>
+</head>
+<body>
+    <div class="header">
+        <h1>🏥 Medical Imaging Device</h1>
+        <h2>{{device.modality}} Scanner - {{device.device_id}}</h2>
+        <p>Status: <span class="{{'status-active' if device.status != 'IDLE' else 'status-idle'}}">{{device.status}}</span></p>
+    </div>
+    
+    <div class="vulnerability-warning">
+        <strong>⚠️ SECURITY TESTING NOTICE:</strong> This device contains intentional vulnerabilities for security research and testing purposes. 
+        Not for use in production medical environments.
+    </div>
+    
+    <div class="grid">
+        <div class="status-panel">
+            <h3>🔧 Device Specifications</h3>
+            {% for key, value in device.specs[device.modality].items() %}
+                <p><strong>{{key.replace('_', ' ').title()}}:</strong> {{value}}</p>
+            {% endfor %}
+            
+            <h3>📊 Current Status</h3>
+            <p><strong>Queue Length:</strong> {{device.patient_queue|length}}</p>
+            <p><strong>Images Stored:</strong> {{device.image_storage.keys()|length}} studies</p>
+            {% if device.current_study %}
+                <p><strong>Current Study:</strong> {{device.current_study.study_id}}</p>
+                <p><strong>Patient:</strong> {{device.current_study.patient_name}}</p>
+            {% endif %}
+        </div>
+        
+        <div class="status-panel">
+            <h3>👥 Patient Queue</h3>
+            <button class="btn success" onclick="addPatient()">➕ Add Patient</button>
+            <button class="btn" onclick="refreshPage()">🔄 Refresh</button>
+            
+            {% if device.patient_queue %}
+                {% for patient in device.patient_queue %}
+                    <div class="queue-item">
+                        <strong>{{patient.patient_name}}</strong> ({{patient.patient_id}})<br>
+                        <small>Body Part: {{patient.body_part}} | Priority: {{patient.priority}} | Status: {{patient.status}}</small><br>
+                        {% if patient.status == 'SCHEDULED' %}
+                            <button class="btn success" onclick="startImaging('{{patient.study_id}}')">🔄 Start Imaging</button>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p>No patients in queue</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="status-panel">
+        <h3>🖼️ Recent Studies</h3>
+        {% if device.image_storage %}
+            {% for study_id, images in device.image_storage.items() %}
+                <div class="queue-item">
+                    <strong>Study: {{study_id}}</strong><br>
+                    <small>Images: {{images|length}} | Series: {{images[0].series_id if images}}</small>
+                    <button class="btn" onclick="window.open('/api/study/{{study_id}}/images', '_blank')">📋 View Images</button>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p>No studies completed</p>
+        {% endif %}
+    </div>
+    
+    <div class="status-panel">
+        <h3>⚠️ Vulnerable Endpoints (For Testing)</h3>
+        <p>The following endpoints contain intentional vulnerabilities:</p>
+        <button class="btn warning" onclick="window.open('/admin', '_blank')">🔐 Admin Panel (Weak Auth)</button>
+        <button class="btn warning" onclick="window.open('/admin/dicom-config', '_blank')">⚙️ DICOM Config (SQLi)</button>
+        <button class="btn danger" onclick="window.open('/admin/system', '_blank')">💻 System Access (RCE)</button>
+        <button class="btn" onclick="window.open('/security-comparison', '_blank')">📊 Security Comparison</button>
+    </div>
+</body>
+</html>
+

@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Reports - Medical IoT Security</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <style>
+        /* Add this CSS to your reports.html template's <style> section */
+
+.report-detail-enhanced {
+    padding: 0;
+}
+
+.report-header-detail {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid #eee;
+}
+
+.report-header-detail h4 {
+    margin: 0;
+    color: #2c3e50;
+    font-size: 1.5rem;
+}
+
+.report-status-badge {
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-size: 0.9rem;
+    font-weight: bold;
+    background: #28a745;
+    color: white;
+}
+
+.report-summary-detail {
+    margin-bottom: 1.5rem;
+}
+
+.report-summary-detail h5 {
+    color: #2c3e50;
+    margin-bottom: 1rem;
+    font-size: 1.2rem;
+    border-bottom: 1px solid #ddd;
+    padding-bottom: 0.5rem;
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #f8f9fa;
+}
+
+.summary-key {
+    font-weight: 500;
+    color: #495057;
+}
+
+.summary-val {
+    font-weight: bold;
+    color: #2c3e50;
+}
+
+.report-recommendations {
+    margin-bottom: 1.5rem;
+}
+
+.report-recommendations h5 {
+    color: #2c3e50;
+    margin-bottom: 1rem;
+    font-size: 1.2rem;
+    border-bottom: 1px solid #ddd;
+    padding-bottom: 0.5rem;
+}
+
+.report-recommendations ul {
+    list-style-type: none;
+    padding: 0;
+}
+
+.report-recommendations li {
+    padding: 0.5rem 0;
+    padding-left: 1.5rem;
+    position: relative;
+    color: #495057;
+    line-height: 1.5;
+}
+
+.report-recommendations li:before {
+    content: "→";
+    position: absolute;
+    left: 0;
+    color: #007bff;
+    font-weight: bold;
+}
+
+.report-actions-detail {
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+    padding-top: 1rem;
+    border-top: 1px solid #eee;
+}
+
+.notification {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+    color: white;
+    z-index: 1001;
+    animation: slideInRight 0.3s ease;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    max-width: 400px;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.notification-success {
+    background: linear-gradient(135deg, #28a745, #20c997);
+}
+
+.notification-error {
+    background: linear-gradient(135deg, #dc3545, #fd7e14);
+}
+
+.notification-info {
+    background: linear-gradient(135deg, #17a2b8, #6f42c1);
+}
+
+@keyframes slideInRight {
+    from { 
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to { 
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+/* Enhanced modal styles */
+#reportModal {
+    z-index: 1000;
+}
+
+#reportModal .modal-content {
+    max-width: 700px;
+    max-height: 80vh;
+    overflow-y: auto;
+}
+
+#reportModal .modal-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 8px 8px 0 0;
+}
+
+#reportModal .modal-header h3 {
+    margin: 0;
+}
+
+#reportModal .modal-close {
+    color: white;
+    opacity: 0.8;
+    transition: opacity 0.3s ease;
+}
+
+#reportModal .modal-close:hover {
+    opacity: 1;
+}
+        .reports-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .reports-stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 1.5rem;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .reports-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .report-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .report-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.15);
+        }
+
+        .report-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .report-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+        }
+
+        .report-icon.vulnerability { background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%); }
+        .report-icon.compliance { background: linear-gradient(135deg, #4834d4 0%, #686de0 100%); }
+        .report-icon.traffic { background: linear-gradient(135deg, #00d2d3 0%, #54a0ff 100%); }
+        .report-icon.audit { background: linear-gradient(135deg, #ff9ff3 0%, #f368e0 100%); }
+
+        .report-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #2c3e50;
+            margin: 0;
+        }
+
+        .report-subtitle {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            margin: 0.25rem 0 0 0;
+        }
+
+        .report-meta {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin: 1rem 0;
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .report-date {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+
+        .report-status {
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .status-completed {
+            background: #d5f4e6;
+            color: #27ae60;
+        }
+
+        .status-in-progress {
+            background: #fef9e7;
+            color: #f39c12;
+        }
+
+        .status-scheduled {
+            background: #e8f4f8;
+            color: #3498db;
+        }
+
+        .report-summary {
+            margin: 1rem 0;
+        }
+
+        .summary-item {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        .summary-item:last-child {
+            border-bottom: none;
+        }
+
+        .summary-label {
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        .summary-value {
+            font-weight: bold;
+            color: #7f8c8d;
+        }
+
+        .severity-high { color: #e74c3c; }
+        .severity-medium { color: #f39c12; }
+        .severity-low { color: #27ae60; }
+
+        .report-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .btn-report {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #7f8c8d;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #219a52;
+        }
+
+        .report-filters {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .filter-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .filter-label {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        .filter-input {
+            padding: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        .recent-activity {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-top: 2rem;
+        }
+
+        .activity-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .activity-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem 0;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        .activity-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1rem;
+        }
+
+        .activity-content {
+            flex: 1;
+        }
+
+        .activity-title {
+            font-weight: 500;
+            color: #2c3e50;
+            margin-bottom: 0.25rem;
+        }
+
+        .activity-desc {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+
+        .activity-time {
+            font-size: 0.8rem;
+            color: #95a5a6;
+        }
+
+        @media (max-width: 768px) {
+            .reports-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .reports-stats {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            .filter-group {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <i class="fas fa-shield-alt"></i>
+            Medical IoT Security
+        </div>
+        <div class="navbar-menu">
+            <a href="/" class="navbar-item">
+                <i class="fas fa-home"></i> Dashboard
+            </a>
+            <a href="/vulnerabilities" class="navbar-item">
+                <i class="fas fa-bug"></i> Vulnerabilities
+            </a>
+            <a href="/compliance" class="navbar-item">
+                <i class="fas fa-check-circle"></i> Compliance
+            </a>
+            <a href="/security-reports" class="navbar-item active">
+                <i class="fas fa-file-alt"></i> Reports
+            </a>
+            <a href="/traffic-analysis" class="navbar-item">
+                <i class="fas fa-network-wired"></i> Traffic
+            </a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h1><i class="fas fa-file-alt"></i> Security Reports</h1>
+            <p>Comprehensive security analysis and reporting dashboard</p>
+        </div>
+
+        <!-- Reports Summary -->
+        <div class="reports-header">
+            <h2>Security Reporting Dashboard</h2>
+            <div class="reports-stats">
+                <div class="stat-item">
+                    <span class="stat-number">{{ reports.get('total_reports', 24) }}</span>
+                    <span class="stat-label">Total Reports</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">{{ reports.get('critical_findings', 8) }}</span>
+                    <span class="stat-label">Critical Findings</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">{{ reports.get('compliance_score', 87) }}%</span>
+                    <span class="stat-label">Compliance Score</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">{{ reports.get('last_scan_hours', 2) }}h</span>
+                    <span class="stat-label">Last Scan</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Report Filters -->
+        <div class="report-filters">
+            <div class="filter-group">
+                <div class="filter-item">
+                    <label class="filter-label">Report Type</label>
+                    <select class="filter-input" id="reportType">
+                        <option value="all">All Reports</option>
+                        <option value="vulnerability">Vulnerability Scans</option>
+                        <option value="compliance">Compliance Reports</option>
+                        <option value="traffic">Traffic Analysis</option>
+                        <option value="audit">Security Audits</option>
+                    </select>
+                </div>
+                
+                <div class="filter-item">
+                    <label class="filter-label">Date Range</label>
+                    <select class="filter-input" id="dateRange">
+                        <option value="7d">Last 7 Days</option>
+                        <option value="30d" selected>Last 30 Days</option>
+                        <option value="90d">Last 90 Days</option>
+                        <option value="custom">Custom Range</option>
+                    </select>
+                </div>
+                
+                <div class="filter-item">
+                    <label class="filter-label">Status</label>
+                    <select class="filter-input" id="statusFilter">
+                        <option value="all">All Status</option>
+                        <option value="completed">Completed</option>
+                        <option value="in-progress">In Progress</option>
+                        <option value="scheduled">Scheduled</option>
+                    </select>
+                </div>
+                
+                <div class="filter-item" style="align-self: flex-end;">
+                    <button class="btn-report btn-success" onclick="generateNewReport()">
+                        <i class="fas fa-plus"></i> New Report
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reports Grid -->
+        <div class="reports-grid">
+            <!-- Vulnerability Scan Report -->
+            <div class="report-card">
+                <div class="report-header">
+                    <div class="report-icon vulnerability">
+                        <i class="fas fa-bug"></i>
+                    </div>
+                    <div>
+                        <h3 class="report-title">Vulnerability Assessment</h3>
+                        <p class="report-subtitle">Comprehensive security vulnerability scan</p>
+                    </div>
+                </div>
+
+                <div class="report-meta">
+                    <div class="report-date">
+                        <i class="fas fa-calendar"></i> September 7, 2025
+                    </div>
+                    <div class="report-status status-completed">Completed</div>
+                </div>
+
+                <div class="report-summary">
+                    <div class="summary-item">
+                        <span class="summary-label">Critical Vulnerabilities</span>
+                        <span class="summary-value severity-high">3</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">High Risk</span>
+                        <span class="summary-value severity-medium">7</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Medium Risk</span>
+                        <span class="summary-value severity-medium">12</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Low Risk</span>
+                        <span class="summary-value severity-low">8</span>
+                    </div>
+                </div>
+
+                <div class="report-actions">
+                    <a href="#" class="btn-report btn-primary">
+                        <i class="fas fa-eye"></i> View Report
+                    </a>
+                    <a href="#" class="btn-report btn-secondary">
+                        <i class="fas fa-download"></i> Download
+                    </a>
+                </div>
+            </div>
+
+            <!-- Compliance Report -->
+            <div class="report-card">
+                <div class="report-header">
+                    <div class="report-icon compliance">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div>
+                        <h3 class="report-title">HIPAA Compliance Report</h3>
+                        <p class="report-subtitle">Healthcare data protection compliance</p>
+                    </div>
+                </div>
+
+                <div class="report-meta">
+                    <div class="report-date">
+                        <i class="fas fa-calendar"></i> September 5, 2025
+                    </div>
+                    <div class="report-status status-completed">Completed</div>
+                </div>
+
+                <div class="report-summary">
+                    <div class="summary-item">
+                        <span class="summary-label">Overall Score</span>
+                        <span class="summary-value severity-low">92%</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Controls Passed</span>
+                        <span class="summary-value">45/48</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Non-Compliance Issues</span>
+                        <span class="summary-value severity-medium">3</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Remediation Items</span>
+                        <span class="summary-value severity-medium">5</span>
+                    </div>
+                </div>
+
+                <div class="report-actions">
+                    <a href="#" class="btn-report btn-primary">
+                        <i class="fas fa-eye"></i> View Report
+                    </a>
+                    <a href="#" class="btn-report btn-secondary">
+                        <i class="fas fa-download"></i> Download
+                    </a>
+                </div>
+            </div>
+
+            <!-- Traffic Analysis Report -->
+            <div class="report-card">
+                <div class="report-header">
+                    <div class="report-icon traffic">
+                        <i class="fas fa-network-wired"></i>
+                    </div>
+                    <div>
+                        <h3 class="report-title">Network Traffic Analysis</h3>
+                        <p class="report-subtitle">24-hour network security monitoring</p>
+                    </div>
+                </div>
+
+                <div class="report-meta">
+                    <div class="report-date">
+                        <i class="fas fa-calendar"></i> September 7, 2025
+                    </div>
+                    <div class="report-status status-in-progress">In Progress</div>
+                </div>
+
+                <div class="report-summary">
+                    <div class="summary-item">
+                        <span class="summary-label">Total Packets</span>
+                        <span class="summary-value">125,843</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Anomalies Detected</span>
+                        <span class="summary-value severity-medium">3</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Blocked Connections</span>
+                        <span class="summary-value severity-high">12</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Data Volume</span>
+                        <span class="summary-value">2.3 GB</span>
+                    </div>
+                </div>
+
+                <div class="report-actions">
+                    <a href="#" class="btn-report btn-primary">
+                        <i class="fas fa-eye"></i> View Report
+                    </a>
+                    <a href="#" class="btn-report btn-secondary">
+                        <i class="fas fa-pause"></i> Pause
+                    </a>
+                </div>
+            </div>
+
+            <!-- Security Audit Report -->
+            <div class="report-card">
+                <div class="report-header">
+                    <div class="report-icon audit">
+                        <i class="fas fa-clipboard-check"></i>
+                    </div>
+                    <div>
+                        <h3 class="report-title">Security Audit</h3>
+                        <p class="report-subtitle">Monthly comprehensive security review</p>
+                    </div>
+                </div>
+
+                <div class="report-meta">
+                    <div class="report-date">
+                        <i class="fas fa-calendar"></i> September 10, 2025
+                    </div>
+                    <div class="report-status status-scheduled">Scheduled</div>
+                </div>
+
+                <div class="report-summary">
+                    <div class="summary-item">
+                        <span class="summary-label">Devices to Audit</span>
+                        <span class="summary-value">15</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Security Controls</span>
+                        <span class="summary-value">67</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Estimated Duration</span>
+                        <span class="summary-value">4 hours</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Last Audit Score</span>
+                        <span class="summary-value severity-low">85%</span>
+                    </div>
+                </div>
+
+                <div class="report-actions">
+                    <a href="#" class="btn-report btn-success">
+                        <i class="fas fa-play"></i> Start Now
+                    </a>
+                    <a href="#" class="btn-report btn-secondary">
+                        <i class="fas fa-cog"></i> Configure
+                    </a>
+                </div>
+            </div>
+
+            <!-- FDA Cybersecurity Report -->
+            <div class="report-card">
+                <div class="report-header">
+                    <div class="report-icon compliance">
+                        <i class="fas fa-heartbeat"></i>
+                    </div>
+                    <div>
+                        <h3 class="report-title">FDA Cybersecurity Assessment</h3>
+                        <p class="report-subtitle">Medical device cybersecurity compliance</p>
+                    </div>
+                </div>
+
+                <div class="report-meta">
+                    <div class="report-date">
+                        <i class="fas fa-calendar"></i> September 3, 2025
+                    </div>
+                    <div class="report-status status-completed">Completed</div>
+                </div>
+
+                <div class="report-summary">
+                    <div class="summary-item">
+                        <span class="summary-label">Compliance Score</span>
+                        <span class="summary-value severity-low">95%</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Device Categories</span>
+                        <span class="summary-value">3</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Security Controls</span>
+                        <span class="summary-value">32/34</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Action Items</span>
+                        <span class="summary-value severity-medium">2</span>
+                    </div>
+                </div>
+
+                <div class="report-actions">
+                    <a href="#" class="btn-report btn-primary">
+                        <i class="fas fa-eye"></i> View Report
+                    </a>
+                    <a href="#" class="btn-report btn-secondary">
+                        <i class="fas fa-download"></i> Download
+                    </a>
+                </div>
+            </div>
+
+            <!-- Penetration Testing Report -->
+            <div class="report-card">
+                <div class="report-header">
+                    <div class="report-icon vulnerability">
+                        <i class="fas fa-user-ninja"></i>
+                    </div>
+                    <div>
+                        <h3 class="report-title">Penetration Test</h3>
+                        <p class="report-subtitle">Simulated attack assessment</p>
+                    </div>
+                </div>
+
+                <div class="report-meta">
+                    <div class="report-date">
+                        <i class="fas fa-calendar"></i> August 28, 2025
+                    </div>
+                    <div class="report-status status-completed">Completed</div>
+                </div>
+
+                <div class="report-summary">
+                    <div class="summary-item">
+                        <span class="summary-label">Critical Findings</span>
+                        <span class="summary-value severity-high">2</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Exploitable Vulnerabilities</span>
+                        <span class="summary-value severity-medium">5</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Risk Score</span>
+                        <span class="summary-value severity-medium">7.2/10</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Remediation Priority</span>
+                        <span class="summary-value severity-high">High</span>
+                    </div>
+                </div>
+
+                <div class="report-actions">
+                    <a href="#" class="btn-report btn-primary">
+                        <i class="fas fa-eye"></i> View Report
+                    </a>
+                    <a href="#" class="btn-report btn-secondary">
+                        <i class="fas fa-download"></i> Download
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="recent-activity">
+            <h3><i class="fas fa-history"></i> Recent Activity</h3>
+            
+            <ul class="activity-list">
+                <li class="activity-item">
+                    <div class="activity-icon vulnerability">
+                        <i class="fas fa-bug"></i>
+                    </div>
+                    <div class="activity-content">
+                        <div class="activity-title">Vulnerability scan completed</div>
+                        <div class="activity-desc">Found 30 vulnerabilities across 12 medical devices</div>
+                    </div>
+                    <div class="activity-time">2 hours ago</div>
+                </li>
+                
+                <li class="activity-item">
+                    <div class="activity-icon compliance" style="background: #27ae60;">
+                        <i class="fas fa-check"></i>
+                    </div>
+                    <div class="activity-content">
+                        <div class="activity-title">HIPAA compliance report generated</div>
+                        <div class="activity-desc">92% compliance score with 3 action items</div>
+                    </div>
+                    <div class="activity-time">1 day ago</div>
+                </li>
+                
+                <li class="activity-item">
+                    <div class="activity-icon traffic">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="activity-content">
+                        <div class="activity-title">Anomalous network traffic detected</div>
+                        <div class="activity-desc">Unusual data patterns from Patient Monitor #3</div>
+                    </div>
+                    <div class="activity-time">2 days ago</div>
+                </li>
+                
+                <li class="activity-item">
+                    <div class="activity-icon audit">
+                        <i class="fas fa-calendar-plus"></i>
+                    </div>
+                    <div class="activity-content">
+                        <div class="activity-title">Security audit scheduled</div>
+                        <div class="activity-desc">Monthly comprehensive review scheduled for Sept 10</div>
+                    </div>
+                    <div class="activity-time">3 days ago</div>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+    <script>
+        // Replace the existing JavaScript in your reports.html template with this updated version
+
+function generateNewReport() {
+    const reportType = document.getElementById('reportType').value;
+    console.log(`Generating new ${reportType} report`);
+
+    // Show loading state
+    const button = event.target;
+    const originalText = button.innerHTML;
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+    button.disabled = true;
+
+    // Call the backend to start a new scan
+    fetch('/start-scan', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ scan_type: reportType })
+    })
+    .then(response => response.json())
+    .then(data => {
+        button.innerHTML = originalText;
+        button.disabled = false;
+        
+        if (data.success) {
+            showNotification('Report generation started successfully!', 'success');
+            // Refresh the page after a short delay
+            setTimeout(() => location.reload(), 3000);
+        } else {
+            showNotification('Failed to start report generation', 'error');
+        }
+    })
+    .catch(error => {
+        button.innerHTML = originalText;
+        button.disabled = false;
+        showNotification('Error starting report generation', 'error');
+        console.error('Error:', error);
+    });
+}
+
+// Filter functionality
+document.getElementById('reportType').addEventListener('change', filterReports);
+document.getElementById('dateRange').addEventListener('change', filterReports);
+document.getElementById('statusFilter').addEventListener('change', filterReports);
+
+function filterReports() {
+    const reportType = document.getElementById('reportType').value;
+    const dateRange = document.getElementById('dateRange').value;
+    const statusFilter = document.getElementById('statusFilter').value;
+
+    console.log(`Filtering reports: ${reportType}, ${dateRange}, ${statusFilter}`);
+
+    // Apply filters to report cards
+    const reportCards = document.querySelectorAll('.report-card');
+    reportCards.forEach(card => {
+        let show = true;
+
+        // Apply type filter
+        if (reportType !== 'all') {
+            const cardType = card.querySelector('.report-icon').classList.contains(reportType);
+            if (!cardType) show = false;
+        }
+
+        // Apply status filter
+        if (statusFilter !== 'all') {
+            const cardStatus = card.querySelector('.report-status').textContent.toLowerCase().replace(' ', '-');
+            if (cardStatus !== statusFilter) show = false;
+        }
+
+        card.style.display = show ? 'block' : 'none';
+    });
+}
+
+// Updated function to handle actual report downloads
+function downloadReport(reportId, reportType = 'comprehensive') {
+    console.log(`Downloading report: ${reportId}`);
+    
+    // Show loading notification
+    showNotification('Preparing report download...', 'info');
+    
+    // Create download link and trigger download
+    const downloadUrl = `/download-report/${reportId}`;
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.download = `security_report_${reportId}_${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    // Show success message
+    setTimeout(() => {
+        showNotification('Report download started!', 'success');
+    }, 500);
+}
+
+// Add click handlers for report actions
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.btn-report').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            const reportCard = this.closest('.report-card');
+            const reportTitle = reportCard.querySelector('.report-title').textContent;
+            
+            if (this.textContent.includes('View Report')) {
+                viewReportDetails(reportCard, reportTitle);
+            } else if (this.textContent.includes('Download')) {
+                // Extract report ID from the card or generate one based on title
+                let reportId = 'RPT-001'; // Default
+                
+                if (reportTitle.includes('Vulnerability')) {
+                    reportId = 'VULN-2025-001';
+                } else if (reportTitle.includes('HIPAA') || reportTitle.includes('Compliance')) {
+                    reportId = 'HIPAA-2025-001';
+                } else if (reportTitle.includes('FDA')) {
+                    reportId = 'FDA-2025-001';
+                } else if (reportTitle.includes('Penetration')) {
+                    reportId = 'PENTEST-2025-001';
+                }
+                
+                downloadReport(reportId);
+            } else if (this.textContent.includes('Start Now')) {
+                startScheduledReport(reportTitle);
+            }
+        });
+    });
+});
+
+function viewReportDetails(reportCard, reportTitle) {
+    console.log(`Viewing report: ${reportTitle}`);
+    
+    // Get report summary from the card
+    const summaryItems = reportCard.querySelectorAll('.summary-item');
+    let summaryData = {};
+    
+    summaryItems.forEach(item => {
+        const label = item.querySelector('.summary-label').textContent;
+        const value = item.querySelector('.summary-value').textContent;
+        summaryData[label] = value;
+    });
+    
+    // Show modal with enhanced report details
+    const modal = document.getElementById('reportModal');
+    if (modal) {
+        modal.style.display = 'block';
+        
+        document.getElementById('reportDetails').innerHTML = `
+            <div class="report-detail-enhanced">
+                <div class="report-header-detail">
+                    <h4>${reportTitle}</h4>
+                    <span class="report-status-badge">${reportCard.querySelector('.report-status').textContent}</span>
+                </div>
+                
+                <div class="report-summary-detail">
+                    <h5>Summary</h5>
+                    ${Object.entries(summaryData).map(([key, value]) => `
+                        <div class="summary-row">
+                            <span class="summary-key">${key}:</span>
+                            <span class="summary-val">${value}</span>
+                        </div>
+                    `).join('')}
+                </div>
+                
+                <div class="report-recommendations">
+                    <h5>Key Recommendations</h5>
+                    <ul>
+                        <li>Implement immediate security patches for critical vulnerabilities</li>
+                        <li>Enhance monitoring and logging capabilities</li>
+                        <li>Review and update access control policies</li>
+                        <li>Schedule regular security assessments</li>
+                    </ul>
+                </div>
+                
+                <div class="report-actions-detail">
+                    <button class="btn btn-primary" onclick="downloadDetailedReport('${reportTitle}')">
+                        <i class="fas fa-download"></i> Download Detailed Report
+                    </button>
+                    <button class="btn btn-secondary" onclick="closeModal()">
+                        <i class="fas fa-times"></i> Close
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+}
+
+function downloadDetailedReport(reportTitle) {
+    let reportId = 'COMPREHENSIVE-001';
+    
+    if (reportTitle.includes('Vulnerability')) {
+        reportId = 'VULN-2025-001';
+    } else if (reportTitle.includes('HIPAA') || reportTitle.includes('Compliance')) {
+        reportId = 'HIPAA-2025-001';
+    }
+    
+    downloadReport(reportId);
+    closeModal();
+}
+
+function startScheduledReport(reportTitle) {
+    console.log(`Starting scheduled report: ${reportTitle}`);
+    showNotification(`Starting ${reportTitle}...`, 'info');
+    
+    // Simulate starting the report
+    setTimeout(() => {
+        showNotification('Report started successfully!', 'success');
+        // You could refresh the page or update the card status here
+    }, 2000);
+}
+
+function closeModal() {
+    const modal = document.getElementById('reportModal');
+    if (modal) {
+        modal.style.display = 'none';
+    }
+}
+
+function showNotification(message, type = 'info') {
+    // Remove existing notifications
+    const existingNotifications = document.querySelectorAll('.notification');
+    existingNotifications.forEach(notification => notification.remove());
+    
+    const notification = document.createElement('div');
+    notification.className = `notification notification-${type}`;
+    
+    const icon = type === 'success' ? 'check' : 
+                type === 'error' ? 'exclamation-triangle' : 
+                type === 'info' ? 'info-circle' : 'bell';
+    
+    notification.innerHTML = `
+        <i class="fas fa-${icon}"></i>
+        ${message}
+    `;
+    
+    document.body.appendChild(notification);
+
+    // Auto-remove after 4 seconds
+    setTimeout(() => {
+        notification.remove();
+    }, 4000);
+}
+
+// Auto-refresh activity feed every 5 minutes
+setInterval(() => {
+    console.log('Refreshing activity feed...');
+    // You could add logic here to fetch updated activity data
+}, 300000);
+
+// Update timestamp
+function updateTimestamp() {
+    const now = new Date();
+    const timestampElement = document.getElementById('last-update');
+    if (timestampElement) {
+        timestampElement.textContent = now.toLocaleString();
+    }
+}
+
+// Auto-refresh timestamp every 30 seconds
+setInterval(updateTimestamp, 30000);
+
+// Initial timestamp update
+updateTimestamp();
+    </script>
+    <div id="reportModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Security Report Details</h3>
+                <span class="modal-close" onclick="closeModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div id="reportDetails">
+                    <!-- Report details will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

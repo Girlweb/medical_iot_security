@@ -1,0 +1,44 @@
+[
+    {
+        "device_id": "INF-001",
+        "device_type": "infusion_pump",
+        "device_name": "InfusaMax Pro",
+        "ip_address": "192.168.1.101",
+        "mac_address": "00:11:22:33:44:55",
+        "manufacturer": "MedTech Solutions",
+        "model": "IMP-2000",
+        "firmware_version": "2.1.3",
+        "location": "ICU Room 101",
+        "status": "online",
+        "last_seen": "2024-01-15T10:30:00",
+        "vulnerabilities": ["default_credentials", "unencrypted_communication"]
+    },
+    {
+        "device_id": "MON-002",
+        "device_type": "patient_monitor",
+        "device_name": "VitalSign Monitor",
+        "ip_address": "192.168.1.102",
+        "mac_address": "00:11:22:33:44:56",
+        "manufacturer": "HealthTech Corp",
+        "model": "VSM-5000",
+        "firmware_version": "1.8.2",
+        "location": "ICU Room 102",
+        "status": "online",
+        "last_seen": "2024-01-15T10:28:00",
+        "vulnerabilities": ["weak_encryption", "missing_authentication"]
+    },
+    {
+        "device_id": "IMG-003",
+        "device_type": "imaging_device",
+        "device_name": "MedImage DICOM Server",
+        "ip_address": "192.168.1.103",
+        "mac_address": "00:11:22:33:44:57",
+        "manufacturer": "Imaging Systems Inc",
+        "model": "DICOM-X200",
+        "firmware_version": "3.2.1",
+        "location": "Radiology Department",
+        "status": "offline",
+        "last_seen": "2024-01-15T09:15:00",
+        "vulnerabilities": ["sql_injection", "directory_traversal", "outdated_software"]
+    }
+]

@@ -1,0 +1,40 @@
+{
+  "scanning": {
+    "default_timeout": 10,
+    "max_threads": 10,
+    "rate_limit": 100,
+    "target_networks": ["192.168.1.0/24", "10.0.0.0/8"],
+    "excluded_ips": ["127.0.0.1", "192.168.1.1"]
+  },
+  "vulnerabilities": {
+    "severity_mapping": {
+      "critical": 10,
+      "high": 7,
+      "medium": 4,
+      "low": 1
+    },
+    "auto_remediation": false,
+    "notification_threshold": "high"
+  },
+  "compliance": {
+    "frameworks": ["HIPAA", "FDA", "IEC62304"],
+    "minimum_score": 70,
+    "required_categories": ["encryption", "authentication", "access_controls", "audit_logging"]
+  },
+  "medical_protocols": {
+    "hl7_ports": [2575, 2576],
+    "dicom_ports": [104, 2761, 2762],
+    "fhir_ports": [443, 8080, 8443],
+    "modbus_ports": [502, 802]
+  },
+  "honeypot": {
+    "response_delay": 2,
+    "log_all_attempts": true,
+    "simulate_vulnerabilities": true,
+    "fake_device_info": {
+      "8080": "InfusaMax Pro v2.1",
+      "8081": "VitalSign Monitor v1.8",
+      "8082": "MedImage DICOM v3.2"
+    }
+  }
+}

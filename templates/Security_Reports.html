@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Reports - Medical IoT Security Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-content">
+                <h1><i class="fas fa-hospital-alt"></i> Medical IoT Security Dashboard</h1>
+                <div class="header-controls">
+                    <span class="timestamp">Last Updated: <span id="last-update">{{ moment().format('YYYY-MM-DD HH:mm:ss') if moment else 'N/A' }}</span></span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation -->
+        <nav class="main-nav">
+            <ul>
+                <li><a href="/" class="nav-link"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+                <li><a href="/vulnerabilities" class="nav-link"><i class="fas fa-shield-alt"></i> Vulnerabilities</a></li>
+                <li><a href="/security-reports" class="nav-link active"><i class="fas fa-file-alt"></i> Reports</a></li>
+                <li><a href="/compliance" class="nav-link"><i class="fas fa-clipboard-check"></i> Compliance</a></li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="content-header">
+                <h2><i class="fas fa-file-alt"></i> Security Reports</h2>
+                <div class="content-actions">
+                    <button class="btn btn-primary" onclick="generateReport()">
+                        <i class="fas fa-plus"></i> Generate New Report
+                    </button>
+                    <button class="btn btn-secondary" onclick="refreshReports()">
+                        <i class="fas fa-sync-alt"></i> Refresh
+                    </button>
+                </div>
+            </div>
+
+            <!-- Reports Summary -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <h3>Total Reports</h3>
+                        <i class="fas fa-file-alt"></i>
+                    </div>
+                    <div class="stat-value">{{ reports|length if reports else 0 }}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <h3>Critical Issues</h3>
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="stat-value critical">
+                        {% set critical_count = reports|selectattr('severity', 'equalto', 'Critical')|list|length if reports else 0 %}
+                        {{ critical_count }}
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <h3>Recent Scans</h3>
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <div class="stat-value">
+                        {% set recent_count = reports|selectattr('timestamp', 'ge', (moment().subtract(hours=24).format() if moment else '2025-08-30'))|list|length if reports else 0 %}
+                        {{ recent_count }}
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <h3>Compliance Score</h3>
+                        <i class="fas fa-clipboard-check"></i>
+                    </div>
+                    <div class="stat-value">85%</div>
+                </div>
+            </div>
+
+            <!-- Reports Table -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-list"></i> Security Reports</h3>
+                </div>
+                <div class="card-content">
+                    {% if reports and reports|length > 0 %}
+                        <div class="table-container">
+                            <table class="reports-table">
+                                <thead>
+                                    <tr>
+                                        <th>Report ID</th>
+                                        <th>Type</th>
+                                        <th>Device</th>
+                                        <th>Severity</th>
+                                        <th>Timestamp</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for report in reports %}
+                                        <tr>
+                                            <td>{{ report.id or loop.index }}</td>
+                                            <td>
+                                                <span class="report-type">{{ report.type or 'Security Scan' }}</span>
+                                            </td>
+                                            <td>{{ report.device or 'Unknown Device' }}</td>
+                                            <td>
+                                                <span class="severity-badge severity-{{ report.severity|lower or 'medium' }}">
+                                                    {{ report.severity or 'Medium' }}
+                                                </span>
+                                            </td>
+                                            <td>{{ report.timestamp or 'N/A' }}</td>
+                                            <td>
+                                                <span class="status-badge status-{{ report.status|lower or 'pending' }}">
+                                                    {{ report.status or 'Pending' }}
+                                                </span>
+                                            </td>
+                                            <td class="actions">
+                                                <button class="btn btn-sm btn-primary" onclick="viewReport('{{ report.id or loop.index }}')">
+                                                    <i class="fas fa-eye"></i> View
+                                                </button>
+                                                <button class="btn btn-sm btn-secondary" onclick="downloadReport('{{ report.id or loop.index }}')">
+                                                    <i class="fas fa-download"></i> Download
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="empty-state">
+                            <i class="fas fa-file-alt fa-3x"></i>
+                            <h3>No Security Reports Found</h3>
+                            <p>Generate your first security report to get started with vulnerability analysis.</p>
+                            <button class="btn btn-primary" onclick="generateReport()">
+                                <i class="fas fa-plus"></i> Generate Report
+                            </button>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Recent Activities -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-history"></i> Recent Activities</h3>
+                </div>
+                <div class="card-content">
+                    <div class="activity-feed">
+                        <div class="activity-item">
+                            <div class="activity-icon">
+                                <i class="fas fa-shield-alt"></i>
+                            </div>
+                            <div class="activity-content">
+                                <div class="activity-title">Security scan completed</div>
+                                <div class="activity-description">Completed vulnerability assessment for INFUSION_PUMP_001</div>
+                                <div class="activity-time">2 minutes ago</div>
+                            </div>
+                        </div>
+                        <div class="activity-item">
+                            <div class="activity-icon">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <div class="activity-content">
+                                <div class="activity-title">Critical vulnerability detected</div>
+                                <div class="activity-description">Authentication bypass vulnerability found in patient monitor</div>
+                                <div class="activity-time">15 minutes ago</div>
+                            </div>
+                        </div>
+                        <div class="activity-item">
+                            <div class="activity-icon">
+                                <i class="fas fa-file-alt"></i>
+                            </div>
+                            <div class="activity-content">
+                                <div class="activity-title">Compliance report generated</div>
+                                <div class="activity-description">HIPAA compliance assessment completed</div>
+                                <div class="activity-time">1 hour ago</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Report Modal -->
+    <div id="reportModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Security Report Details</h3>
+                <span class="modal-close" onclick="closeModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div id="reportDetails">
+                    <!-- Report details will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // JavaScript functions for report management
+        function generateReport() {
+            fetch('/start-scan', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => {
+                if (response.ok) {
+                    showNotification('Security scan started', 'success');
+                    setTimeout(() => location.reload(), 2000);
+                }
+            })
+            .catch(error => {
+                showNotification('Failed to start scan', 'error');
+                console.error('Error:', error);
+            });
+        }
+
+        function refreshReports() {
+            location.reload();
+        }
+
+        function viewReport(reportId) {
+            // Show modal with report details
+            document.getElementById('reportModal').style.display = 'block';
+            document.getElementById('reportDetails').innerHTML = `
+                <div class="loading">
+                    <i class="fas fa-spinner fa-spin"></i> Loading report details...
+                </div>
+            `;
+            
+            // Simulate loading report data
+            setTimeout(() => {
+                document.getElementById('reportDetails').innerHTML = `
+                    <div class="report-detail">
+                        <h4>Report ID: ${reportId}</h4>
+                        <p><strong>Scan Type:</strong> Comprehensive Security Assessment</p>
+                        <p><strong>Target Device:</strong> Medical IoT Device</p>
+                        <p><strong>Vulnerabilities Found:</strong> 3 Critical, 5 High, 2 Medium</p>
+                        <p><strong>Compliance Status:</strong> HIPAA Compliant with recommendations</p>
+                        <div class="report-actions">
+                            <button class="btn btn-primary" onclick="downloadReport('${reportId}')">
+                                <i class="fas fa-download"></i> Download Full Report
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }, 1000);
+        }
+
+        function downloadReport(reportId) {
+            // Simulate report download
+            showNotification('Report download started', 'success');
+            
+            // Create a simple JSON report for download
+            const reportData = {
+                reportId: reportId,
+                timestamp: new Date().toISOString(),
+                deviceType: 'Medical IoT Device',
+                vulnerabilities: [
+                    { severity: 'Critical', type: 'Authentication Bypass' },
+                    { severity: 'High', type: 'Unencrypted Data Transmission' }
+                ],
+                complianceStatus: 'Partial Compliance',
+                recommendations: [
+                    'Implement strong authentication',
+                    'Enable encryption for all data transmission'
+                ]
+            };
+            
+            const dataStr = JSON.stringify(reportData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `security_report_${reportId}.json`;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function closeModal() {
+            document.getElementById('reportModal').style.display = 'none';
+        }
+
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `notification notification-${type}`;
+            notification.innerHTML = `
+                <i class="fas fa-${type === 'success' ? 'check' : 'exclamation-triangle'}"></i>
+                ${message}
+            `;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // Update timestamp
+        function updateTimestamp() {
+            const now = new Date();
+            document.getElementById('last-update').textContent = now.toLocaleString();
+        }
+
+        // Auto-refresh every 30 seconds
+        setInterval(updateTimestamp, 30000);
+        
+        // Initial timestamp update
+        updateTimestamp();
+    </script>
+
+    <style>
+        /* Additional styles for reports page */
+        .reports-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .reports-table th,
+        .reports-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .reports-table th {
+            background-color: #f5f5f5;
+            font-weight: bold;
+        }
+
+        .severity-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        .severity-critical {
+            background-color: #ff4444;
+            color: white;
+        }
+
+        .severity-high {
+            background-color: #ff8800;
+            color: white;
+        }
+
+        .severity-medium {
+            background-color: #ffaa00;
+            color: white;
+        }
+
+        .severity-low {
+            background-color: #88cc00;
+            color: white;
+        }
+
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        .status-completed {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .status-pending {
+            background-color: #ffc107;
+            color: #212529;
+        }
+
+        .status-failed {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 0;
+            border-radius: 8px;
+            width: 80%;
+            max-width: 600px;
+        }
+
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-close {
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .activity-feed {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .activity-item {
+            display: flex;
+            align-items: flex-start;
+            padding: 15px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .activity-icon {
+            flex-shrink: 0;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #007bff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            margin-right: 15px;
+        }
+
+        .activity-content {
+            flex-grow: 1;
+        }
+
+        .activity-title {
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .activity-description {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 4px;
+        }
+
+        .activity-time {
+            color: #999;
+            font-size: 0.8em;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+
+        .empty-state i {
+            color: #ccc;
+            margin-bottom: 20px;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 4px;
+            color: white;
+            z-index: 1001;
+            animation: slideIn 0.3s ease;
+        }
+
+        .notification-success {
+            background-color: #28a745;
+        }
+
+        .notification-error {
+            background-color: #dc3545;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+    </style>
+</body>
+</html>
